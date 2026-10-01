@@ -23,4 +23,12 @@ elif ! grep -q "source $DOTFILE_DIR/vimrc" ~/.vimrc ; then
     echo "Added source line to ~/.vimrc"
 fi
 
+# Setup tmux wrapper
+if [ ! -f ~/.tmux.conf ]; then
+    echo "source $DOTFILE_DIR/tmux.conf" > ~/.tmux.conf
+    echo "Created wrapper ~/.tmux.conf"
+elif ! grep -q "source $DOTFILE_DIR/tmux.conf" ~/.tmux.conf ; then
+    echo "source $DOTFILE_DIR/tmux.conf" >> ~/.tmux.conf
+    echo "Added source line to ~/.tmux.conf"
+fi
 

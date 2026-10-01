@@ -21,7 +21,8 @@ function d2h() {
 
 function li() {
 	pushd $(git root)
-	./scripts/clang-tools/gen_compile_commands.py
+	local LI_OBJECTS=${1:-"."}
+	./scripts/clang-tools/gen_compile_commands.py -d $LI_OBJECTS
 	cd tools/testing/selftests/kvm
 	LLVM=1 make -Bnwk | compiledb --command-style -o- >> $(git root)/compile_commands.json
 	cd ../vfio

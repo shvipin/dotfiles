@@ -35,5 +35,6 @@ alias mo='make -j$(nproc) olddefconfig'
 alias n=neomutt
 alias r='cd $(git root)'
 alias v='vim'
+alias quick="vim ~/.quick && unalias -a && source ~/.bashrc && source ~/.quick"
 
 source ${DOTFILE_DIR}/bash_functions

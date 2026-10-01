@@ -83,3 +83,14 @@ tnoremap <C-k> <C-w>k
 tnoremap <C-l> <C-w>l
 
 set mouse=
+
+" Tree drawing shortcuts
+inoremap ;t ├──<Space>
+inoremap ;l └──<Space>
+inoremap ;v │<Space><Space><Space>
+
+" Create a command to switch to Notes mode
+command! ModeNotes setlocal tabstop=2 shiftwidth=2 expandtab
+
+" Create a command to switch to Kernel mode
+command! ModeKernel setlocal tabstop=8 shiftwidth=8 noexpandtab

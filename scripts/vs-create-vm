@@ -52,7 +52,7 @@ debvm-create \
   --customize-hook='echo "kernel_modules /lib/modules 9p trans=virtio,version=9p2000.L,nofail,ro 0 0" >> "$1/etc/fstab"' \
   --customize-hook='echo "host_shared /media/host_shared 9p trans=virtio,version=9p2000.L,nofail,rw 0 0" >> "$1/etc/fstab"' \
   --customize-hook='mkdir -p "$1/media/host_shared"' \
-  --include='bison,file,flex,less,pciutils,vim,strace,gdb,htop,tmux,curl,wget,kmod,build-essential' \
+  --include='mount,bison,file,flex,less,pciutils,vim,strace,gdb,htop,tmux,curl,wget,kmod,build-essential' \
   --variant buildd \
   --quiet
 

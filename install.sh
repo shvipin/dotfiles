@@ -14,6 +14,22 @@ if [ ! -f ~/.config/neomutt/credentials ]; then
     echo "Created empty ~/.config/neomutt/credentials"
 fi
 
+# ccache settings for kernel builds (PATH is handled in bash_aliases)
+if command -v ccache >/dev/null; then
+    # Share hits across worktrees/build dirs under $HOME
+    ccache -o base_dir="$HOME"
+    ccache -o hash_dir=false
+    # Kbuild regenerates headers (autoconf.h, ...) during the build
+    ccache -o sloppiness=include_file_ctime,include_file_mtime
+    # Keep a size the user already chose; otherwise raise the 5G default
+    if ccache -p | grep -q '^(default) max_size'; then
+        ccache -o max_size=50G
+    fi
+    echo "Configured ccache ($(ccache -k max_size) max)"
+else
+    echo "ccache not installed; skipping (sudo apt install ccache, then re-run)"
+fi
+
 # Setup Vimrc wrapper
 if [ ! -f ~/.vimrc ]; then
     echo "source $DOTFILE_DIR/vimrc" > ~/.vimrc

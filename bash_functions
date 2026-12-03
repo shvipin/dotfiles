@@ -19,17 +19,63 @@ function d2h() {
 	echo "obase=16; $1"|bc
 }
 
+# Kernel make: clang by default; prefix a command with `LLVM=` to use gcc.
+# ${LLVM-1}: unset -> 1 (clang), set-but-empty -> empty (gcc).
+function _km() {
+	make LLVM="${LLVM-1}" "$@"
+}
+
+# Generate compile_commands.json (kernel + KVM/VFIO selftests) at the git root.
+# If the tree is already built (by mj*, gbuild, ...), reuse those objects as-is.
+# Otherwise build the objects first (`make compile_commands.json`, no vmlinux
+# link/BTF), so it also works on a freshly configured tree.
 function li() {
-	pushd $(git root)
-	local LI_OBJECTS=${1:-"."}
-	./scripts/clang-tools/gen_compile_commands.py -d $LI_OBJECTS
-	cd tools/testing/selftests/kvm
-	LLVM=1 make -Bnwk | compiledb --command-style -o- >> $(git root)/compile_commands.json
-	cd ../vfio
-	LLVM=1 make -Bnwk | compiledb --command-style -o- >> $(git root)/compile_commands.json
-	cd $(git root)
-	sed -i -z 's/\}\n\]\(\n\)\?\[/\},/g' compile_commands.json
-	popd
+	local root
+	root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+		echo "Error: not in a git repository."
+		return 1
+	}
+
+	local obj="$root"
+	if [[ -n "$KBUILD_OUTPUT" ]]; then
+		[[ "$KBUILD_OUTPUT" = /* ]] && obj="$KBUILD_OUTPUT" || obj="$root/$KBUILD_OUTPUT"
+	fi
+
+	local tmp
+	tmp=$(mktemp -d) || return 1
+	pushd "$root" >/dev/null || return 1
+
+	if [[ -f "$obj/vmlinux.a" ]]; then
+		# Already built: list exactly what is in the build, without invoking make
+		# (which could reconfigure/rebuild a tree built with another compiler).
+		local inputs=("$obj/vmlinux.a")
+		[[ -f "$obj/modules.order" ]] && inputs+=("$obj/modules.order")
+		(cd "$obj" && "$root/scripts/clang-tools/gen_compile_commands.py" \
+			-d . -o "$tmp/kernel.json" "${inputs[@]}") || {
+			rm -rf "$tmp"; popd >/dev/null; return 1
+		}
+	else
+		local cc=clang
+		[[ -z "${LLVM-1}" ]] && cc=gcc
+		echo "No build found; compiling objects (no link) with $cc..."
+		# Accept defaults for options the .config hasn't answered (e.g. a .config
+		# copied from a gcc tree) instead of prompting.
+		_km -s olddefconfig &&
+			_km -j"$(nproc)" -s compile_commands.json &&
+			mv "$obj/compile_commands.json" "$tmp/kernel.json" || {
+			rm -rf "$tmp"; popd >/dev/null; return 1
+		}
+	fi
+
+	(cd tools/testing/selftests/kvm && _km -Bnwk | compiledb --command-style -o- > "$tmp/kvm.json")
+	(cd tools/testing/selftests/vfio && _km -Bnwk | compiledb --command-style -o- > "$tmp/vfio.json")
+
+	jq -s add "$tmp/kernel.json" "$tmp/kvm.json" "$tmp/vfio.json" > "$tmp/all.json" &&
+		mv "$tmp/all.json" "$root/compile_commands.json" &&
+		echo "Wrote $root/compile_commands.json ($(jq length "$root/compile_commands.json") entries)"
+
+	rm -rf "$tmp"
+	popd >/dev/null
 }
 
 function cds() {
@@ -103,7 +149,8 @@ function mdk() {
 		merge_args+=("-O" "$objtree")
 	fi
 	
-	"$kernel_root/scripts/kconfig/merge_config.sh" "${merge_args[@]}" "$base_config" "${configs[@]}"
+	# merge_config.sh runs a plain `make`; pass the compiler choice via env.
+	LLVM="${LLVM-1}" "$kernel_root/scripts/kconfig/merge_config.sh" "${merge_args[@]}" "$base_config" "${configs[@]}"
 }
 
 function skb() {

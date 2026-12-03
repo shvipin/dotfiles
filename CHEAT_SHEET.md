@@ -40,12 +40,15 @@ These aliases make it easier to configure, build, and navigate the Linux Kernel 
 *   **`r`**: `cd` to the Git root directory of the kernel source.
 
 ### Build (`make`) Aliases
+> **Compiler:** `m`, `mj*`, `mm`, `mo`, `mdk` and `li` build with **clang** (`LLVM=1`) by default. Prefix with `LLVM=` to use **gcc** for one command (e.g. `LLVM= mdk VFIO`, `LLVM= mjb`), or `export LLVM=` for the whole shell. Configure and build with the same compiler.
+
 *   **`m`**: `make`
 *   **`mj`**: `make -j$(nproc) -s` (Silent parallel build using all cores)
 *   **`mja`**: `make -j$(nproc) -s all` (Build everything)
 *   **`mjb`**: `make -j$(nproc) -s bzImage` (Build kernel image)
 *   **`mjm`**: `make -j$(nproc) -s modules` (Build modules)
 *   **`mjv`**: `make -j$(nproc) -s vmlinux` (Build vmlinux)
+*   **`mo`**: `make -j$(nproc) olddefconfig`
 *   **`mcl`**: `make clean`
 *   **`mm`**: `make menuconfig` (Configure kernel)
 *   **`mdk [-m] [fragments...]`**: Configures guest kernel. Defaults to **built-in (monolithic)**. Use `-m` to keep it **modular**. Merges custom fragments from `kconfig/` (e.g., `mdk VFIO`, `mdk -m VFIO`).
@@ -56,7 +59,7 @@ These aliases make it easier to configure, build, and navigate the Linux Kernel 
 ### Code Indexing
 *   **`mc`**: `make cscope` (Generate cscope index)
 *   **`mca`**: `ALLSOURCE_ARCHS=all make cscope` (Generate cscope index for all architectures)
-*   **`li`**: Custom function to generate `compile_commands.json` for KVM and VFIO selftests.
+*   **`li`**: Generates `compile_commands.json` at the git root for clangd: kernel (via `make compile_commands.json`, which compiles any not-yet-built objects but skips the vmlinux link/BTF) plus KVM and VFIO selftests. Browse-only workflow: `mdk <frags>` → `li` → reload VS Code.
 
 ---
 

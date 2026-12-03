@@ -29,14 +29,15 @@ source "cat $HOME/.config/neomutt/credentials 2>/dev/null |"
 
 # sidebar
 source $HOME/.mutt/mailboxes
+named-mailboxes "vfio" "~/upstream_linux/Mail/vfio"
 
 set mail_check_stats = yes
 
 # sidebar show read/unread
-set sidebar_format = '%B%?F? [%F]?%* %?N?%N/?%S'
+set sidebar_format = '%D%?F? [%F]?%* %?N?%N/?%S'
 # 
 set sidebar_short_path=yes
-set sidebar_folder_indent=yes
+set sidebar_folder_indent=no
 
 #Message index display
 set index_format="%4C %Z %{%d.%b.%y %H:%M} %-15.15n %?M?(%M)? %s"
